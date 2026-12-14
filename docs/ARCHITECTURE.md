@@ -1,23 +1,29 @@
-# M1 Architecture
+﻿# M1–M2 Architecture
 
-The M1 prototype keeps ownership explicit and limits the runtime to a small set of cooperating modules.
+The prototype keeps ownership explicit and limits the runtime to a small set of cooperating modules.
 
 ## Runtime flow
 
-`src/main.ts` creates the viewport shell, constructs `GameApplication`, and reports startup errors. `GameApplication` owns the renderer, active world, camera controls, input listeners, animation loop, resize observer, and shutdown sequence. `SceneManager` tracks the active Three.js scene so future scene transitions have a clear home.
+`src/main.ts` creates the viewport shell, constructs `GameApplication`, and reports startup errors. `GameApplication` owns the renderer, active world, character controller, follow camera, input listeners, animation loop, resize observer, and shutdown sequence. `SceneManager` tracks the active Three.js scene so future scene transitions have a clear home.
 
-`createDemoScene()` builds a deterministic placeholder environment and player. `createGameCamera()` and `createRenderer()` hold rendering defaults. `AssetManager` is the shared GLB/glTF loading entry point; runtime assets belong under `public/assets/` and are addressed by URL (for example `/assets/characters/alfa-yuuki.glb`).
+`createDemoScene()` builds a deterministic placeholder environment and player. `createGameCamera()` and `createRenderer()` hold rendering defaults. `CharacterMotionController` owns acceleration, braking, jump and gravity state; it produces a desired translation without depending on Three.js or Rapier. `PhysicsWorld` applies that translation through Rapier's kinematic character controller and synchronizes the resulting position to the visual model. `ThirdPersonCamera` owns camera orbit, zoom, damping, and scene-ray obstruction correction. `AssetManager` is the shared GLB/glTF loading entry point; runtime assets belong under `public/assets/` and are addressed by URL (for example `/assets/characters/alfa-yuuki.glb`).
 
-The `src/physics/` directory remains intentionally unimplemented. M1 has no collision or rigid-body requirements, so physics selection should follow a separate benchmark against the target browser/device range and gameplay needs.
+## Physics decision
+
+M2 uses `@dimforge/rapier3d-compat` 0.21 for browser physics. Rapier provides a kinematic character controller with move-and-slide collision handling, grounded-state queries, slope limits, autostep, and snap-to-ground. Its compatibility distribution embeds the WASM payload, avoiding a separate runtime WASM URL/configuration step in Vite. The tradeoff is a larger initial physics download than a hand-written ground-only solution; reliable capsule collision against the demo obstacles justifies that cost for this vertical slice. Rapier is initialized once during application startup. A fixed-step simulation is used for stable controller updates, while rendering remains frame-driven.
+
+The character is kinematic and receives gravity/jump motion from gameplay code; Rapier resolves collisions against static colliders for the ground, gate, and ruin obstacles. This keeps movement responsive and avoids treating the character as a fully dynamic rigid body. M2 does not add dynamic-world simulation.
 
 ## Lifecycle and performance
 
-- One animation loop is managed through `WebGLRenderer.setAnimationLoop`.
+- One render loop is managed through `WebGLRenderer.setAnimationLoop`; controller/physics updates use a fixed-timestep accumulator.
 - Device pixel ratio is capped at 2 to avoid excessive render-target allocation on dense displays.
 - The viewport uses `ResizeObserver`; camera projection and drawing buffer are updated together.
-- `GameApplication.dispose()` is idempotent. It stops rendering, disconnects observers, removes input handlers, disposes controls, traverses and disposes scene GPU resources, clears the scene, and disposes the renderer.
+- Input is cleared on window blur and document visibility loss. Keyboard input is ignored while an editable or interactive UI element has focus.
+- Camera orbit uses pointer dragging and wheel zoom on the game canvas only. A scene raycast shortens the camera arm when geometry blocks its preferred position.
+- `GameApplication.dispose()` is idempotent. It stops rendering, disconnects observers, removes input handlers, disposes controls and physics resources, traverses and disposes scene GPU resources, clears the scene, and disposes the renderer.
 - Asset loading rejects with a path-specific error, allowing the UI to present a recoverable startup failure.
-- No physics engine, UI framework, state library, or character asset is bundled in M1.
+- No UI framework, state library, animation clips, or final character asset is bundled.
 
 ## Commands
 
@@ -30,9 +36,10 @@ The `src/physics/` directory remains intentionally unimplemented. M1 has no coll
 
 ## Controls
 
-- `W`, `A`, `S`, `D` or arrow keys move the placeholder character.
-- Drag to orbit the camera; scroll to zoom.
+- `W`, `A`, `S`, `D` or arrow keys move the placeholder character relative to camera facing.
+- `Space` jumps.
+- Drag on the game viewport to orbit; scroll on it to zoom.
 
 ## Compatibility
 
-Vite 8 requires Node.js 20.19+ or 22.12+. Use a currently supported Node.js LTS release meeting that requirement for local development and CI.
+Vite 8 requires Node.js 20.19+ or 22.12+. Use a currently supported Node.js LTS release meeting that requirement for local development and CI. Rapier's compatibility package embeds WASM and initializes asynchronously before the scene starts.

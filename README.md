@@ -19,4 +19,4 @@ npm test
 npm run build
 ```
 
-See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for runtime ownership, lifecycle, asset paths, and current prototype controls. The design direction is in [docs/GAME_DESIGN_DOCUMENT.md](docs/GAME_DESIGN_DOCUMENT.md).
+See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for runtime ownership, lifecycle, physics choice, asset paths, and prototype controls. The approved core direction and provisional decisions are in [docs/GAME_DESIGN_DOCUMENT.md](docs/GAME_DESIGN_DOCUMENT.md).

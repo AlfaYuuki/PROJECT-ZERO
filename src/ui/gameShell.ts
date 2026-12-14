@@ -26,6 +26,7 @@ export function createGameShell(root: HTMLElement): GameShell {
         </div>
         <footer class="game-hints">
           <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> MOVE</span>
+          <span><kbd>SPACE</kbd> JUMP</span>
           <span><kbd>DRAG</kbd> LOOK</span>
           <span><kbd>SCROLL</kbd> ZOOM</span>
         </footer>
