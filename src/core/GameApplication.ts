@@ -1,4 +1,4 @@
-import { Clock, Group, PerspectiveCamera, Scene, WebGLRenderer } from 'three';
+import { Group, PerspectiveCamera, Scene, Timer, WebGLRenderer } from 'three';
 import { createGameCamera } from '../camera/createGameCamera';
 import { ThirdPersonCamera } from '../camera/ThirdPersonCamera';
 import { CharacterMotionController } from '../gameplay/CharacterMotionController';
@@ -17,7 +17,7 @@ export class GameApplication {
   private physics: PhysicsWorld | null = null;
   private activeScene: Scene | null = null;
   private readonly scenes = new SceneManager();
-  private readonly clock = new Clock();
+  private readonly timer = new Timer();
   private readonly input: InputManager;
   private readonly motion = new CharacterMotionController();
   private player: Group | null = null;
@@ -30,6 +30,7 @@ export class GameApplication {
     private readonly setStatus: (status: GameStatus) => void,
   ) {
     this.input = new InputManager(window, document);
+    this.timer.connect(document);
     this.resizeObserver = new ResizeObserver(this.resize);
     this.resizeObserver.observe(viewport);
   }
@@ -70,6 +71,7 @@ export class GameApplication {
     this.renderer?.setAnimationLoop(null);
     this.followCamera?.dispose();
     this.input.dispose();
+    this.timer.dispose();
     this.physics?.dispose();
     this.disposeScene(this.activeScene);
     this.scenes.clear();
@@ -85,7 +87,8 @@ export class GameApplication {
 
   private readonly render = (): void => {
     if (!this.renderer || !this.camera || !this.activeScene || !this.player || !this.physics || !this.followCamera || this.disposed) return;
-    const delta = Math.min(this.clock.getDelta(), 0.1);
+    this.timer.update();
+    const delta = Math.min(this.timer.getDelta(), 0.1);
     this.accumulator += delta;
 
     while (this.accumulator >= FIXED_TIMESTEP) {
