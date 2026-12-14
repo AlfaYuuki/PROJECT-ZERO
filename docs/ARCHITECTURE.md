@@ -31,6 +31,7 @@ The character is kinematic and receives gravity/jump motion from gameplay code; 
 - `npm run dev` — start the Vite development server.
 - `npm run typecheck` — run strict TypeScript checking.
 - `npm test` — run the Vitest suite once.
+- `npm run test:browser` — run the Playwright Chromium gameplay smoke test (install Chromium with `npx playwright install chromium`).
 - `npm run build` — type-check and create the production bundle in `dist/`.
 - `npm run preview` — serve the production bundle locally.
 
