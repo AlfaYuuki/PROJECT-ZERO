@@ -20,7 +20,7 @@ const DEFAULT_CONFIG: CharacterMotionConfig = {
   terminalVelocity: 32,
 };
 
-export type CharacterAnimationState = 'idle' | 'move' | 'jump' | 'fall';
+export type CharacterAnimationState = 'idle' | 'walk' | 'run' | 'jump' | 'fall';
 
 export interface CharacterAnimationDriver {
   setState(state: CharacterAnimationState): void;
@@ -75,7 +75,9 @@ export class CharacterMotionController {
 
   get animationState(): CharacterAnimationState {
     if (!this.grounded) return this.verticalVelocity > 0 ? 'jump' : 'fall';
-    return this.horizontalVelocity.lengthSq() > 0.04 ? 'move' : 'idle';
+    const speed = this.horizontalVelocity.length();
+    if (speed > 4.2) return 'run';
+    return speed > 0.2 ? 'walk' : 'idle';
   }
 
   get facingDirection(): Vector3 {
