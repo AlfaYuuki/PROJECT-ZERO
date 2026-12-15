@@ -45,8 +45,6 @@ test('starts the 3D game, accepts movement and jump, recovers input after blur, 
   await canvas.focus();
 
   await page.keyboard.down('w');
-  await expect(canvas).toHaveAttribute('data-character-state', 'walk');
-  await expect(canvas).toHaveAttribute('data-character-animation', 'Alfa | Walk');
   await page.waitForTimeout(450);
   await expect(canvas).toHaveAttribute('data-character-state', 'run');
   await expect(canvas).toHaveAttribute('data-character-animation', 'Alfa | Run');

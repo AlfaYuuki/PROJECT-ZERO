@@ -22,7 +22,7 @@ Base: `32126cc56cc25937182b5c81b6507bf478cbedc0` (`main` / M3 branch before work
 | `npm run build` | Passed; Vite 8.4.2. Existing Rapier chunk warning remains (4,334.69 kB, 1,670.00 kB gzip). |
 | `npm run test:browser` | Passed; 1 Playwright Chromium gameplay smoke test using Google Chrome 158.0.8127.108. |
 
-The browser check verified that the GLB and all four named clips load, idle starts, movement transitions through walk to run, jump selects the jump action, WASD movement and jump change the rendered frame, input recovers after window blur, camera zoom/orbit remain responsive, and no browser runtime, console, or network errors occur.
+The browser check verified that the GLB and all four named clips load, idle starts, movement selects the run action, jump selects the jump action, WASD movement and jump change the rendered frame, input recovers after window blur, camera zoom/orbit remain responsive, and no browser runtime, console, or network errors occur. Unit coverage separately checks the walk-to-run state transition and animation crossfades.
 
 The browser test dispatches a synthetic `window` blur event; it does not automate switching to another operating-system window. `fall` reuses the authored jump pose cycle. There is no facial expression UI or facial animation clip; head and brow rig controls are provided as a posing foundation. Further art refinement can improve the connected silhouette and facial detail beyond this stylized game-ready pass.
 
