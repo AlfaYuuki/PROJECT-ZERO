@@ -406,10 +406,13 @@ def create_actions(rig: bpy.types.Object) -> None:
             pb.keyframe_insert(data_path="location", frame=frame, group=bone)
 
     actions = [
-        ("idle", 48, [(1, 0), (13, 1), (25, 0), (37, -1), (49, 0)]),
-        ("walk", 24, [(1, -1), (7, 0), (13, 1), (19, 0), (25, -1)]),
-        ("run", 18, [(1, -1), (5.5, 0), (10, 1), (14.5, 0), (19, -1)]),
-        ("jump", 30, [(1, 0), (5, 1), (11, 0.6), (18, 0.4), (25, 0.2), (31, 0)]),
+        ("idle", 48, [(0, 0), (12, 1), (24, 0), (36, -1), (48, 0)]),
+        # Cyclic locomotion starts and ends at the same neutral pose with matching
+        # endpoint slopes; the final key is exactly the action range endpoint.
+        ("walk", 24, [(0, 0), (6, 1), (12, 0), (18, -1), (24, 0)]),
+        ("run", 18, [(0, 0), (4, 1), (9, 0), (14, -1), (18, 0)]),
+        # Jump follows the controller's ~0.72s airtime and finishes in a held tuck.
+        ("jump", 18, [(0, 0), (3, 1), (7, 0.68), (11, 0.43), (15, 0.28), (18, 0.42)]),
     ]
     for name, end, keys in actions:
         bpy.ops.object.mode_set(mode="OBJECT")
@@ -436,7 +439,7 @@ def create_actions(rig: bpy.types.Object) -> None:
                 pose("upper_arm.L", frame, (-arm_swing * phase, 0, 0))
                 pose("upper_arm.R", frame, (arm_swing * phase, 0, 0))
                 pose("chest", frame, (0, 0, 0.018 * phase if name == "run" else 0))
-                pose("root", frame, location=(0, 0, 0.018 * abs(phase) if name == "run" else 0.008 * abs(phase)))
+                pose("root", frame, location=(0, 0, 0.018 * phase * phase if name == "run" else 0))
             else:
                 pose("thigh.L", frame, (-0.48 * phase, 0, 0))
                 pose("thigh.R", frame, (-0.48 * phase, 0, 0))
@@ -457,14 +460,19 @@ def create_actions(rig: bpy.types.Object) -> None:
                 keyframe.handle_left_type = "AUTO_CLAMPED"
                 keyframe.handle_right_type = "AUTO_CLAMPED"
         action.use_frame_range = True
-        action.frame_start = 1
-        action.frame_end = end
+        action.frame_start = 0
+        action.frame_end = int(keys[-1][0])
         # Detach so the next clip starts a distinct Blender Action datablock.
         rig.animation_data.action = None
         arm.pose_position = "REST"
 
     # Blender 5's layered actions export directly as independent glTF clips.
     rig.animation_data.action = None
+    for pose_bone in rig.pose.bones:
+        pose_bone.location = (0, 0, 0)
+        pose_bone.rotation_euler = (0, 0, 0)
+    # The GLTF exporter must sample animated pose channels, not the rest skeleton.
+    arm.pose_position = "POSE"
     bpy.ops.object.mode_set(mode="OBJECT")
 
 
@@ -601,7 +609,7 @@ def main() -> None:
     bpy.ops.object.select_all(action="DESELECT")
     rig.select_set(True)
     bpy.context.view_layer.objects.active = rig
-    bpy.context.scene.frame_start = 1
+    bpy.context.scene.frame_start = 0
     bpy.context.scene.frame_end = 48
     bpy.ops.wm.save_as_mainfile(filepath=str(BLEND_PATH))
     triangles = sum(len(poly.vertices) - 2 for poly in mesh.data.polygons)

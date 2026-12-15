@@ -2,28 +2,52 @@
 
 Date: 2026-12-15  
 Branch: `feature/m3-alfa-yuuki-character`  
-Base: `32126cc56cc25937182b5c81b6507bf478cbedc0` (`main` / M3 branch before work)
+Base: `32126cc56cc25937182b5c81b6507bf478cbedc0` (`main`)
 
-## Blender and asset validation
+## Blender, source, and exported asset
 
-- Blender 5.3.1 was run from background mode. `bpy.app.background` was `True`, mesh operators were available, and a temporary save probe produced a valid `.blend` that was removed after inspection.
-- The authored project `blender/characters/alfa_yuuki.blend` was reopened in background mode. Its four actions were exported and then re-imported from the GLB.
-- Re-imported animation channels: `Alfa | Idle`, `Alfa | Walk`, `Alfa | Run`, and `Alfa | Jump`; each contained 200 transform channels and 400 keyframes.
-- Measured character mesh: 30,432 triangles, 15,576 vertices, approximately 1.98 m tall, 15 material primitives, and a packed 512 × 512 hoodie cloth texture.
-- `public/assets/characters/alfa-yuuki.glb`: 1,650,568 bytes. `blender/characters/alfa_yuuki.blend`: 820,046 bytes.
-- Front, side, back, and in-game previews are in `docs/evidence/m3/`.
+Blender 5.3.1 was run in background mode. The editable project `blender/characters/alfa_yuuki.blend` was reopened, and its action ranges and export were checked. The procedural source was corrected to key from frame 0 through each action's declared final frame; the GLB now reports exact durations without the previous extra frame:
 
-## Code verification
+| Clip | Source frames | Duration | Runtime behavior |
+| --- | ---: | ---: | --- |
+| `Alfa | Idle` | 0–48 | 2.0 s | Repeat; matching start/end pose and phase slope |
+| `Alfa | Walk` | 0–24 | 1.0 s | Repeat; matching start/end pose and phase slope |
+| `Alfa | Run` | 0–18 | 0.75 s | Repeat; matching start/end pose and phase slope |
+| `Alfa | Jump` | 0–18 | 0.75 s | Play once; clamp on the authored tucked final pose until grounded locomotion resumes |
+
+The exporter now evaluates the armature in Pose position. Before this correction, the clips were present by name but their skeletal channels exported as constant rest-pose data.
+
+The exported character contains 30,432 triangles, 15,576 vertices, 15 material primitives, and a packed 512 × 512 hoodie texture. The source Blender file is 820,132 bytes; `public/assets/characters/alfa-yuuki.glb` is 1,667,596 bytes. Blender splits the joined skinned mesh into 15 glTF material primitives.
+
+## Automated skeletal verification
+
+The Playwright browser test independently loads the shipped GLB with Three.js `GLTFLoader`, clones its armature, advances each `AnimationMixer` clip, and measures both local bone transforms and CPU-evaluated skinned vertex positions. It asserts non-zero motion for every clip, requires a skinned vertex displacement above 0.0005 m, and checks each locomotion clip's pose delta across the loop seam is below 0.02 (Jump is explicitly non-looping). Chromium measured:
+
+| Clip | Bones changed | Max bone delta | Loop boundary delta | Max skinned vertex delta | Skinned vertices sampled |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Idle | 4 | 0.047298 | 0.000357 | 0.031988 m | 19,010 |
+| Walk | 5 | 0.420000 | 0.001493 | 0.378895 m | 19,010 |
+| Run | 7 | 0.699840 | 0.005399 | 0.606197 m | 19,010 |
+| Jump | 7 | 0.445110 | One-shot | 0.278951 m | 19,010 |
+
+The real Jump clip was also configured in `AnimationMixer` as `LoopOnce` with `clampWhenFinished`; after advancing 0.2 seconds past its 0.75-second endpoint, the maximum bone delta from its final pose was 0.000580, passing the < 0.001 hold threshold.
+
+`CharacterAnimator` repeats Idle, Walk, and Run. Jump is `LoopOnce` with `clampWhenFinished`; Fall retains the same Jump action and does not restart it. The physics controller remains the sole owner of movement and grounded state.
+
+## Visual inspection
+
+The source renders front, side, and back turntable views. Browser captures show the actual character during Run and Jump playback in `docs/evidence/m3/alfa-yuuki-run.png` and `docs/evidence/m3/alfa-yuuki-jump.png`. Visual inspection found the sleeves, hands, leg sections, shoes, hood, and hair remained attached during these sampled poses; the jump capture shows the feet above the floor. The test checks actual deformation but does not exhaustively sample every animation frame or every transition blend.
+
+## Verification commands
 
 | Command | Result |
 | --- | --- |
-| `npm run typecheck` | Passed. |
-| `npm test` | Passed; 6 test files, 14 tests. |
+| `npm run typecheck` | Passed (`tsc --noEmit`) |
+| `npm test` | Passed; 6 files, 15 tests |
 | `npm run build` | Passed; Vite 8.4.2. Existing Rapier chunk warning remains (4,334.69 kB, 1,670.00 kB gzip). |
-| `npm run test:browser` | Passed; 1 Playwright Chromium gameplay smoke test using Google Chrome 158.0.8127.108. |
+| `npm run test:browser` | Passed; 1 Playwright Chromium gameplay and skeletal-animation smoke test. |
+| GitHub Actions | Pending final pushed commit |
 
-The browser check verified that the GLB and all four named clips load, idle starts, movement selects the run action, jump selects the jump action, WASD changes the rendered frame, input recovers after window blur, camera zoom/orbit remain responsive, and no browser runtime, console, or network errors occur. Controller unit tests verify the jump's vertical translation; animation unit coverage separately checks the walk-to-run state transition and animation crossfades.
+The browser smoke also verifies character load, all four named runtime clips, movement, jump, movement recovery after a dispatched blur event, camera zoom/orbit, and absence of browser runtime, console, and network errors. The blur check dispatches a synthetic browser event; it does not switch operating-system windows.
 
-The browser test dispatches a synthetic `window` blur event; it does not automate switching to another operating-system window. `fall` reuses the authored jump pose cycle. There is no facial expression UI or facial animation clip; head and brow rig controls are provided as a posing foundation. Further art refinement can improve the connected silhouette and facial detail beyond this stylized game-ready pass.
-
-[GitHub Actions run #6](https://github.com/AlfaYuuki/PROJECT-ZERO/actions/runs/49500703742) passed on this implementation: dependency installation, typecheck, unit tests, production build, Chromium installation, browser gameplay smoke, and evidence upload all succeeded.
+Latest successful workflow run for this review-fix commit will be recorded here after CI completes.

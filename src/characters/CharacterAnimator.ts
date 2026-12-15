@@ -1,4 +1,4 @@
-import { AnimationAction, AnimationClip, AnimationMixer, LoopRepeat, Object3D } from 'three';
+import { AnimationAction, AnimationClip, AnimationMixer, LoopOnce, LoopRepeat, Object3D } from 'three';
 import type { CharacterAnimationState } from '../gameplay/CharacterMotionController';
 
 const TRANSITION_SECONDS = 0.16;
@@ -24,7 +24,14 @@ export class CharacterAnimator {
       this.mixer.stopAllAction();
       throw new Error(`Alfa character asset is missing animation clips: ${missing.join(', ')}`);
     }
-    for (const action of this.actions.values()) action.setLoop(LoopRepeat, Infinity);
+    for (const [state, action] of this.actions) {
+      if (state === 'jump') {
+        action.setLoop(LoopOnce, 1);
+        action.clampWhenFinished = true;
+      } else {
+        action.setLoop(LoopRepeat, Infinity);
+      }
+    }
     this.setState('idle');
   }
 
@@ -35,7 +42,7 @@ export class CharacterAnimator {
     const next = this.actions.get(clipState);
     if (!next) return;
     next.reset().play();
-    if (this.currentAction) next.crossFadeFrom(this.currentAction, TRANSITION_SECONDS, true);
+    if (this.currentAction) next.crossFadeFrom(this.currentAction, TRANSITION_SECONDS, false);
     this.currentAction = next;
     this.currentState = clipState;
   }

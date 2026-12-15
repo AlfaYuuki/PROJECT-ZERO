@@ -37,8 +37,52 @@ test('starts the 3D game, accepts movement and jump, recovers input after blur, 
   await expect(page.locator('.world-status-copy')).toContainText('MEMORY SIGNAL');
   await expect.poll(() => canvas.evaluate((element: HTMLCanvasElement) => element.width)).toBeGreaterThan(0);
   await expect.poll(() => canvas.evaluate((element: HTMLCanvasElement) => element.height)).toBeGreaterThan(0);
+  const skeletalPlayback = await page.evaluate(async (url) => {
+    const probe = await import(/* @vite-ignore */ url) as {
+      inspectAlfaClipPlayback: () => Promise<Array<{
+        name: string;
+        durationSeconds: number;
+        changedBoneCount: number;
+        maxBoneDelta: number;
+        loopBoundaryDelta: number | null;
+        maxSkinnedVertexDelta: number;
+        skinnedVertexCount: number;
+        finalPoseHoldDelta: number | null;
+      }>>;
+    };
+    return probe.inspectAlfaClipPlayback();
+  }, '/tests/browser/character-animation-probe.ts');
+  console.log(`[alfa-animation-probe] ${JSON.stringify(skeletalPlayback)}`);
+  expect(skeletalPlayback.map((clip) => clip.name).sort()).toEqual([
+    'Alfa | Idle', 'Alfa | Jump', 'Alfa | Run', 'Alfa | Walk',
+  ].sort());
+  const expectedDurations = new Map([
+    ['Alfa | Idle', 2],
+    ['Alfa | Walk', 1],
+    ['Alfa | Run', 0.75],
+    ['Alfa | Jump', 0.75],
+  ]);
+  for (const clip of skeletalPlayback) {
+    expect(clip.durationSeconds).toBeCloseTo(expectedDurations.get(clip.name) ?? 0, 2);
+    expect(clip.changedBoneCount, `${clip.name} must change armature bones`).toBeGreaterThan(0);
+    expect(clip.maxBoneDelta, `${clip.name} bone delta`).toBeGreaterThan(0.005);
+    if (clip.name === 'Alfa | Jump') {
+      expect(clip.loopBoundaryDelta).toBeNull();
+      expect(clip.finalPoseHoldDelta, 'Jump must hold its actual exported final pose').not.toBeNull();
+      expect(clip.finalPoseHoldDelta, 'Jump final pose must remain clamped').toBeLessThan(0.001);
+    } else {
+      expect(clip.loopBoundaryDelta, `${clip.name} loop pose boundary`).not.toBeNull();
+      expect(clip.loopBoundaryDelta, `${clip.name} loop pose boundary`).toBeLessThan(0.02);
+      expect(clip.finalPoseHoldDelta).toBeNull();
+    }
+    expect(clip.skinnedVertexCount).toBeGreaterThan(0);
+    expect(clip.maxSkinnedVertexDelta, `${clip.name} must deform the skinned mesh`).toBeGreaterThan(0.0005);
+  }
   await page.waitForTimeout(300);
 
+  await canvas.hover();
+  await page.mouse.wheel(0, -800);
+  await page.waitForTimeout(450);
   const initialFrame = await canvas.screenshot();
   await expect(canvas).toHaveAttribute('data-character-state', 'idle');
   await expect(canvas).toHaveAttribute('data-character-animation', 'Alfa | Idle');
@@ -48,6 +92,7 @@ test('starts the 3D game, accepts movement and jump, recovers input after blur, 
   await page.waitForTimeout(450);
   await expect(canvas).toHaveAttribute('data-character-state', 'run');
   await expect(canvas).toHaveAttribute('data-character-animation', 'Alfa | Run');
+  await canvas.screenshot({ path: testInfo.outputPath('alfa-yuuki-run.png') });
   await page.keyboard.up('w');
   await page.waitForTimeout(250);
   const afterMove = await canvas.screenshot();
@@ -57,6 +102,7 @@ test('starts the 3D game, accepts movement and jump, recovers input after blur, 
   await expect(canvas).toHaveAttribute('data-character-state', 'jump');
   await expect(canvas).toHaveAttribute('data-character-animation', 'Alfa | Jump');
   await page.waitForTimeout(120);
+  await canvas.screenshot({ path: testInfo.outputPath('alfa-yuuki-jump.png') });
   await page.keyboard.up('Space');
   await page.waitForTimeout(250);
 
