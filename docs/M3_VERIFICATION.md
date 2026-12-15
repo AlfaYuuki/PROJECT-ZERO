@@ -26,4 +26,4 @@ The browser check verified that the GLB and all four named clips load, idle star
 
 The browser test dispatches a synthetic `window` blur event; it does not automate switching to another operating-system window. `fall` reuses the authored jump pose cycle. There is no facial expression UI or facial animation clip; head and brow rig controls are provided as a posing foundation. Further art refinement can improve the connected silhouette and facial detail beyond this stylized game-ready pass.
 
-GitHub Actions runs the same unit, build, and browser checks on the PR. Its final result will be recorded in the handoff after the branch is pushed.
+[GitHub Actions run #6](https://github.com/AlfaYuuki/PROJECT-ZERO/actions/runs/49500703742) passed on this implementation: dependency installation, typecheck, unit tests, production build, Chromium installation, browser gameplay smoke, and evidence upload all succeeded.
