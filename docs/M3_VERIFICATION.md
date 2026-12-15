@@ -46,8 +46,7 @@ The source renders front, side, and back turntable views. Browser captures show 
 | `npm test` | Passed; 6 files, 15 tests |
 | `npm run build` | Passed; Vite 8.4.2. Existing Rapier chunk warning remains (4,334.69 kB, 1,670.00 kB gzip). |
 | `npm run test:browser` | Passed; 1 Playwright Chromium gameplay and skeletal-animation smoke test. |
-| GitHub Actions | Pending final pushed commit |
+| GitHub Actions | Project verification run [#8](https://github.com/AlfaYuuki/PROJECT-ZERO/actions/runs/49519652100) passed on implementation commit `70575c92c4d2221e7e58df56ac392498c8056730`. The documentation-bearing follow-up commit is checked by its own CI run. |
 
 The browser smoke also verifies character load, all four named runtime clips, movement, jump, movement recovery after a dispatched blur event, camera zoom/orbit, and absence of browser runtime, console, and network errors. The blur check dispatches a synthetic browser event; it does not switch operating-system windows.
 
-Latest successful workflow run for this review-fix commit will be recorded here after CI completes.
