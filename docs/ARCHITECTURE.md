@@ -6,7 +6,7 @@ The prototype keeps ownership explicit and limits the runtime to a small set of 
 
 `src/main.ts` creates the viewport shell, constructs `GameApplication`, and reports startup errors. `GameApplication` owns the renderer, active world, character controller, follow camera, input listeners, animation loop, resize observer, and shutdown sequence. `SceneManager` tracks the active Three.js scene so future scene transitions have a clear home.
 
-`createDemoScene()` builds a deterministic placeholder environment and player. `createGameCamera()` and `createRenderer()` hold rendering defaults. `CharacterMotionController` owns acceleration, braking, jump and gravity state; it produces a desired translation without depending on Three.js or Rapier. `PhysicsWorld` applies that translation through Rapier's kinematic character controller and synchronizes the resulting position to the visual model. `ThirdPersonCamera` owns camera orbit, zoom, damping, and scene-ray obstruction correction. `AssetManager` is the shared GLB/glTF loading entry point; runtime assets belong under `public/assets/` and are addressed by URL (for example `/assets/characters/alfa-yuuki.glb`).
+`createDemoScene()` builds a deterministic environment and a physics-independent player transform. `GameApplication` loads Alfa Yuuki through `AssetManager` and parents the animated GLB under that transform. `createGameCamera()` and `createRenderer()` hold rendering defaults. `CharacterMotionController` owns acceleration, braking, jump and gravity state; it produces a desired translation without depending on Three.js or Rapier. `PhysicsWorld` applies that translation through Rapier's kinematic character controller and synchronizes only the player transform; the visual mesh never replaces or reshapes the capsule. `CharacterAnimator` crossfades authored GLTF clips from controller state and does not apply root motion. `ThirdPersonCamera` owns camera orbit, zoom, damping, and scene-ray obstruction correction. Runtime assets belong under `public/assets/` and are addressed by URL.
 
 ## Physics decision
 
@@ -17,6 +17,7 @@ The character is kinematic and receives gravity/jump motion from gameplay code; 
 ## Lifecycle and performance
 
 - One render loop is managed through `WebGLRenderer.setAnimationLoop`; controller/physics updates use a fixed-timestep accumulator.
+- The visual character uses one skinned GLB, a packed cloth texture, and an `AnimationMixer`; mixer time advances from render delta while gameplay motion remains fixed-step.
 - Device pixel ratio is capped at 2 to avoid excessive render-target allocation on dense displays.
 - The viewport uses `ResizeObserver`; camera projection and drawing buffer are updated together.
 - Input is cleared on window blur and document visibility loss. Keyboard input is ignored while an editable or interactive UI element has focus.
@@ -37,7 +38,7 @@ The character is kinematic and receives gravity/jump motion from gameplay code; 
 
 ## Controls
 
-- `W`, `A`, `S`, `D` or arrow keys move the placeholder character relative to camera facing.
+- `W`, `A`, `S`, `D` or arrow keys move Alfa Yuuki relative to camera facing.
 - `Space` jumps.
 - Drag on the game viewport to orbit; scroll on it to zoom.
 

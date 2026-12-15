@@ -1,6 +1,8 @@
 import { Group, PerspectiveCamera, Scene, Timer, WebGLRenderer } from 'three';
+import { AssetManager } from '../assets/AssetManager';
 import { createGameCamera } from '../camera/createGameCamera';
 import { ThirdPersonCamera } from '../camera/ThirdPersonCamera';
+import { CharacterAnimator } from '../characters/CharacterAnimator';
 import { CharacterMotionController } from '../gameplay/CharacterMotionController';
 import { InputManager } from '../input/InputManager';
 import { SceneManager } from '../engine/SceneManager';
@@ -19,7 +21,9 @@ export class GameApplication {
   private readonly scenes = new SceneManager();
   private readonly timer = new Timer();
   private readonly input: InputManager;
+  private readonly assets = new AssetManager();
   private readonly motion = new CharacterMotionController();
+  private animator: CharacterAnimator | null = null;
   private player: Group | null = null;
   private accumulator = 0;
   private disposed = false;
@@ -50,6 +54,14 @@ export class GameApplication {
       const world = createDemoScene();
       this.activeScene = world.scene;
       this.player = world.player;
+      const character = await this.assets.loadModel('characters/alfa-yuuki.glb');
+      if (this.disposed) return;
+      this.renderer.domElement.dataset.characterLoaded = 'true';
+      this.renderer.domElement.dataset.characterAnimations = character.animations.map((clip) => clip.name).join(',');
+      const characterRoot = character.scene;
+      characterRoot.name = 'Alfa Yuuki animated visual';
+      this.player.add(characterRoot);
+      this.animator = new CharacterAnimator(characterRoot, character.animations);
       this.scenes.set(world.scene);
       this.camera = createGameCamera(this.viewport.clientWidth / Math.max(this.viewport.clientHeight, 1));
       this.followCamera = new ThirdPersonCamera(this.camera, this.renderer.domElement, world.scene, world.player);
@@ -70,6 +82,8 @@ export class GameApplication {
     this.resizeObserver.disconnect();
     this.renderer?.setAnimationLoop(null);
     this.followCamera?.dispose();
+    this.animator?.dispose();
+    this.animator = null;
     this.input.dispose();
     this.timer.dispose();
     this.physics?.dispose();
@@ -96,6 +110,7 @@ export class GameApplication {
       const movement = this.motion.update(input, this.followCamera.getForward(), FIXED_TIMESTEP);
       const state = this.physics.moveCharacter(movement);
       this.motion.setGrounded(state.grounded);
+      this.animator?.setState(this.motion.animationState);
       this.player.position.set(
         state.position.x,
         state.position.y - PLAYER_CENTER_HEIGHT,
@@ -103,10 +118,13 @@ export class GameApplication {
       );
       const facing = this.motion.facingDirection;
       if (facing.lengthSq() > 1e-8) this.player.rotation.y = Math.atan2(facing.x, facing.z);
+      this.renderer.domElement.dataset.characterState = this.motion.animationState;
+      this.renderer.domElement.dataset.characterAnimation = this.animator?.activeClipName ?? '';
       this.accumulator -= FIXED_TIMESTEP;
     }
 
     this.followCamera.update(this.player.position, delta);
+    this.animator?.update(delta);
     this.renderer.render(this.activeScene, this.camera);
   };
 

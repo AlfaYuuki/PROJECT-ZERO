@@ -45,4 +45,16 @@ describe('CharacterMotionController', () => {
     for (let frame = 0; frame < 60; frame += 1) two.update(input, cameraForward, 1 / 120);
     expect(two.horizontalVelocity.x).toBeCloseTo(one.horizontalVelocity.x, 4);
   });
+
+  it('distinguishes walking from the controller maximum-speed run state', () => {
+    const controller = new CharacterMotionController();
+    controller.setGrounded(true);
+    expect(controller.animationState).toBe('idle');
+    controller.update({ moveX: 0, moveY: 1, jumpPressed: false }, cameraForward, 0.1);
+    expect(controller.animationState).toBe('walk');
+    for (let frame = 0; frame < 5; frame += 1) {
+      controller.update({ moveX: 0, moveY: 1, jumpPressed: false }, cameraForward, 0.1);
+    }
+    expect(controller.animationState).toBe('run');
+  });
 });

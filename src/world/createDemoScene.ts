@@ -13,7 +13,6 @@ import {
   DirectionalLight,
   HemisphereLight,
 } from 'three';
-import { createPlaceholderPlayer } from '../characters/createPlaceholderPlayer';
 
 export interface DemoWorld {
   scene: Scene;
@@ -102,7 +101,8 @@ export function createDemoScene(): DemoWorld {
   moon.position.set(15, 18, -38);
   scene.add(moon);
 
-  const player = createPlaceholderPlayer();
+  const player = new Group();
+  player.name = 'Alfa Yuuki • physics-independent visual root';
   player.position.set(0, 0, 2.5);
   scene.add(player);
 
