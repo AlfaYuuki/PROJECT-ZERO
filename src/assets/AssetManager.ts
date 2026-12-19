@@ -5,7 +5,11 @@ export class AssetManager {
   private readonly gltfLoader = new GLTFLoader();
 
   loadModel(path: string): Promise<GLTF> {
-    const normalizedPath = path.startsWith('/') ? path : `/assets/${path}`;
+    const baseUrl = import.meta.env.BASE_URL.endsWith('/')
+      ? import.meta.env.BASE_URL
+      : `${import.meta.env.BASE_URL}/`;
+    const assetPath = path.replace(/^\/+/, '').replace(/^assets\//, '');
+    const normalizedPath = `${baseUrl}assets/${assetPath}`;
     return new Promise((resolve, reject) => {
       this.gltfLoader.load(
         normalizedPath,

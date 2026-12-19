@@ -37,11 +37,17 @@ jobs:
       - name: Build production bundle
         run: npm run build
 
+      - name: Verify GitHub Pages production paths
+        run: npm run verify:pages
+
       - name: Install Chromium for Playwright
         run: npx playwright install --with-deps chromium
 
       - name: Run browser gameplay smoke test
         run: npm run test:browser
+
+      - name: Smoke test production Pages preview
+        run: npm run test:pages:built
 
       - name: Upload browser smoke evidence
         if: always()
